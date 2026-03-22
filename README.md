@@ -158,13 +158,13 @@ System Design социальной сети для курса по System Design
   - user_id uuid (16 B)
   - post_id uuid (16 B)
   - type enum(`like`, `dislike`) (4 B)
-  - created_at timestamp (8 B) 
+  - created_at timestamp (8 B)
 
 - `CommentReaction` (44 B):
   - user_id uuid (16 B)
   - comment_id uuid (16 B)
   - type enum(`like`, `dislike`) (4 B)
-  - created_at timestamp (8 B) 
+  - created_at timestamp (8 B)
 
 - `Location` (2232 B):
   - id uuid (16 B)
@@ -176,7 +176,7 @@ System Design социальной сети для курса по System Design
 - `LocationMedia` (40 B):
   - location_id uuid (16 B)
   - media_id uuid (16 B)
-  - created_at timestamp (8 B) 
+  - created_at timestamp (8 B)
 
 - `Follow` (40 B):
   - follower_id uuid (16 B)
@@ -267,65 +267,70 @@ System Design социальной сети для курса по System Design
 ## Оценка требуемой памяти
 
 **Формулы:**
+
 - `Disks_for_capacity = capacity / disk_capacity`
 - `Disks_for_throughput = traffic_per_second / disk_throughput`
 - `Disks_for_iops = iops / disk_iops`
 - `Disks = max(ceil(Disks_for_capacity), ceil(Disks_for_throughput), ceil(Disks_for_iops))`
 
-
 **Где:**
-- **disk_capacity** - объем одного диска 
-- **capacity** - суммарный объем данных, которое необходимо хранить 
-- **traffic_per_second** - суммарный трафик на запись/чтение в секунду 
-- **disk_throughput** - пропускная способность одного диска 
-- **iops** - суммарное количество запросов в секунду 
-- **disk_iops** - количество операций ввода-вывод диска в секунду 
+
+- **disk_capacity** - объем одного диска
+- **capacity** - суммарный объем данных, которое необходимо хранить
+- **traffic_per_second** - суммарный трафик на запись/чтение в секунду
+- **disk_throughput** - пропускная способность одного диска
+- **iops** - суммарное количество запросов в секунду
+- **disk_iops** - количество операций ввода-вывод диска в секунду
 - **ceil** - функция округления вверх до целого числа
 
 ### Посты, поиск и лента (SSD nvme)
+
 - `Capacity: Capacity: (80_200 + 76_384) B/s * 86_400 * 365 = 4_938_033_024_000 B / (1024^4) ≈ 4.491 TiB`
 - `Traffic_per_second: 80_200 + 42_117_786 + 2_784_544 + 841_822 = 45_824_352 B/s / (1024 * 1024) ≈ 43.70 MiB/s`
 - `IOPS: 25 + 868 + 1736 + 17_361 + 347 = 20_337`
-- 
+-
 - `Disks_for_capacity = 4.491 TiB / 10 TiB ≈ 0.449`
 - `Disks_for_throughput = 43.70 MiB/s / (3 * 1024) MiB/s ≈ 0.014`
 - `Disks_for_iops = 20_337 / 10000 ≈ 2.03`
-- 
+-
 - `isks = max(ceil(0.449), ceil(0.014), ceil(2.03)) = 3`
 
 ### Медиа в постах, ленте, поиске на первые 2 месяца (SSD SATA)
+
 - `Capacity: 625_000_000 B/s * 86_400 * 60 = 3_240_000_000_000_000 B ≈ 2_946.76 TiB`
 - `Traffic_per_second = 625_000_000 + 21_700_000_000 + 173_500_000 + 43_402_500_000 = 65_901_000_000 B/s ≈ 62_848.09 MiB/s`
 - `IOPS: 125 + 4340 + 347 + 86_805 = 91_617`
-- 
+-
 - `Disks_for_capacity = 2_946.76 TiB / 100 TiB ≈ 29.5`
 - `Disks_for_throughput = 62_848.09 MiB/s / 500 MiB/s ≈ 125.7`
 - `Disks_for_iops = 91_617 / 1000 = 91.6`
-- 
+-
 - `Disks = max(ceil(29.5), ceil(125.7), ceil(91.6)) = 126`
 
 ### Медиа в постах, ленте, поиске на 10 месяцев при нагрузке на чтение в 10% от исходной (HDD)
+
 - `Capacity: 625_000_000 B/s * 86_400 * 300 = 16_200_000_000_000_000 B ≈ 14_733.81 TiB`
 - `Traffic_per_second = 625_000_000 + (21_700_000_000 + 173_500_000 + 43_402_500_000) * 0.1 = 7_152_600_000 B/s ≈ 6_821.25 MiB/s`
 - `IOPS: 125 + (4340 + 347 + 86_805) * 0.1 = 9_274.2`
-- 
+-
 - `Disks_for_capacity = 16_200 TB / 32 TB = 506.25`
 - `Disks_for_throughput = 6_821.25 MiB/s / 100 MiB/s ≈ 68.2`
 - `Disks_for_iops = 9_274.2 / 100 = 92.7`
-- 
+-
 - `Disks = max(ceil(506.25), ceil(68.2), ceil(92.7)) = 507`
 
 ### Комментарии (SSD nvme)
+
 - `Capacity: 721_760 B/s * 86_400 * 365 ≈ 20.7 TiB`
 - `Traffic_per_second = 721_760 + 3_610_880 ≈ 4.13 MiB/s`
 - `IOPS: 347 + 1736 = 2083`
-- 
+-
 - `Disks_for_capacity = 20.7 TiB / 25 TiB ≈ 0.8`
 - `Disks_for_throughput = 4.13 MiB/s / 10000 MiB/s ≈ 0.0004`
 - `Disks_for_iops = 2083 / 10000  = 0.2`
-- 
+-
 - `Disks = max(ceil(0.8), ceil(0.04), ceil(0.2)) = 1`
 
-
 ## Модель хранения данных
+
 ![Схема БД](database/db.svg)
