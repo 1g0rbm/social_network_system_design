@@ -1,0 +1,45 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title Social Network System - Container Diagram
+
+Person(user, "User", "Использует web или мобильное приложение.")
+
+System_Boundary(sn, "Social Network System") {
+
+  Container(web, "Web Application", "SPA / Web-приложение", "Браузерный клиент для просмотра ленты, постов, комментариев, профилей и поиска.")
+  Container(mobile, "Mobile Application", "iOS / Android", "Мобильный клиент для просмотра ленты, постов, комментариев, профилей и поиска.")
+
+  Container(api, "Backend API", "Go", "Обрабатывает авторизацию, профили, подписки, посты, комментарии, реакции, поиск, ленту и метаданные медиа.")
+  ContainerDb(oltp, "Primary OLTP Database", "PostgreSQL", "Источник истины для пользователей, подписок, постов, комментариев, реакций, локаций и метаданных медиа.")
+
+  Container(queue, "Event Broker", "NATS", "Доставляет доменные события для обновления read model и выполнения фоновых задач.")
+  ContainerDb(feeddb, "Feed/Search Read Model", "PostgreSQL", "Денормализованные проекции карточек ленты и данных для поиска.")
+  Container(media_worker, "Media Processor", "Go", "Обрабатывает загруженные медиа, создаёт превью и публикует события о готовности медиа.")
+}
+
+System_Ext(oauth, "OAuth 2.0 Provider", "Внешний провайдер для авторизации через социальные сети.")
+System_Ext(storage, "S3 Object Storage", "Хранит оригиналы и обработанные медиа-файлы.")
+System_Ext(cdn, "CDN", "Кэширует и доставляет медиа-файлы пользователям.")
+
+Rel(user, web, "Использует", "HTTPS")
+Rel(user, mobile, "Использует", "HTTPS")
+
+Rel(web, api, "Вызывает", "JSON/HTTPS")
+Rel(mobile, api, "Вызывает", "JSON/HTTPS")
+
+Rel(api, oauth, "Использует для входа через социальные сети", "OAuth 2.0 / OIDC")
+Rel(api, oltp, "Читает и записывает транзакционные данные", "SQL")
+Rel(api, queue, "Публикует доменные события", "NATS")
+Rel(api, feeddb, "Читает ленту и поисковые проекции", "SQL")
+Rel(api, storage, "Сохраняет медиа и получает ссылки на объекты", "S3 API")
+
+Rel(queue, media_worker, "Доставляет события для обработки", "NATS")
+Rel(media_worker, storage, "Читает оригиналы и сохраняет превью", "S3 API")
+Rel(media_worker, queue, "Публикует события о готовности медиа", "NATS")
+
+Rel(queue, feeddb, "Обновляет read model", "Async")
+Rel(user, cdn, "Скачивает медиа", "HTTPS")
+Rel(cdn, storage, "Запрашивает объект при промахе кэша", "HTTPS")
+
+@enduml
