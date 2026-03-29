@@ -1,0 +1,20 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title Social Network System - System Context
+
+Person(user, "User", "Читает ленту, публикует посты, комментирует, оставляет реакции, подписывается на других пользователей.")
+
+System(system, "Social Network System", "Социальная сеть для путешественников: профили, посты с фотографиями и геолокацией, лента, комментарии, реакции, поиск.")
+
+System_Ext(oauth, "OAuth 2.0 Provider", "Внешний провайдер аутентификации (социальный логин).")
+System_Ext(storage, "S3 Object Storage", "Хранит оригиналы и обработанные медиа-файлы.")
+System_Ext(cdn, "CDN", "Кэширует и доставляет медиа-файлы пользователям.")
+
+Rel(user, system, "Использует", "HTTPS")
+Rel(system, oauth, "Использует для социальной аутентификации", "OAuth 2.0 / OIDC")
+Rel(system, storage, "Сохраняет и читает медиа-файлы", "HTTPS / S3 API")
+Rel(system, cdn, "Публикует ссылки на медиа", "HTTPS")
+Rel(user, cdn, "Скачивает медиа-файлы", "HTTPS")
+
+@enduml
