@@ -412,3 +412,9 @@ IOPS = 17_708 * 3 (фактор сезонности) - **лучше шарди�
 ## Модель хранения данных
 
 ![Схема БД](database/db.svg)
+
+## Level 1. Context diagram
+![Context diagram](architecture/context/context.svg)
+
+## Level 2. System container diagram
+![Contaner diagram](architecture/container/container.svg)
